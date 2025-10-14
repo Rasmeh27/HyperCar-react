@@ -1,31 +1,53 @@
-// src/App.tsx
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import RentListPage from "./pages/RentListPage";
-
-// Stubs temporales
-function CatalogoPage() { return <div className="p-6">Catálogo</div>; }
-function MisReservasPage() { return <div className="p-6">Mis Reservas</div>; }
-function OfertasPage() { return <div className="p-6">Ofertas</div>; }
-function ContactoPage() { return <div className="p-6">Contacto</div>; }
-function BuscarPage() { return <div className="p-6">Buscar</div>; }
-function CheckoutPage() { return <div className="p-6">Checkout</div>; }
-function LoginPage() { return <div className="p-6">Login</div>; }
-function NotFound() { return <div className="p-6">Página no encontrada</div>; }
+import { useEffect, useState } from "react";
+import Navbar from "./components/Navbar";
+import Hero from "./components/Hero";
+import VehicleCard from "./components/VehicleCard";
+import ReservePage from "./pages/Reserve";
+import { api } from "./api/client";
+import type { Vehicle } from "./types";
+import "./App.css";
 
 export default function App() {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .listVehicles()
+      .then(setVehicles)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleReserve = (id: string) => setSelectedVehicleId(id);
+  const handleCancel = () => setSelectedVehicleId(null);
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route index element={<RentListPage />} />
-        <Route path="/catalogo" element={<CatalogoPage />} />
-        <Route path="/mis-reservas" element={<MisReservasPage />} />
-        <Route path="/ofertas" element={<OfertasPage />} />
-        <Route path="/contacto" element={<ContactoPage />} />
-        <Route path="/buscar" element={<BuscarPage />} />
-        <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
+    <div className="min-h-dvh bg-[#0b0b0f] text-white">
+      <Navbar />
+
+      {/* Si hay vehículo seleccionado mostramos la pantalla de reserva */}
+      {selectedVehicleId ? (
+        <ReservePage vehicleId={selectedVehicleId} onCancel={handleCancel} />
+      ) : (
+        <main>
+          <Hero />
+
+          <section className="mx-auto max-w-7xl px-4 md:px-6 pb-20">
+            {loading ? (
+              <div className="mt-8 text-white/70">Cargando vehículos…</div>
+            ) : vehicles.length === 0 ? (
+              <div className="mt-8 text-white/70">No hay vehículos disponibles.</div>
+            ) : (
+              <div className="mt-8 grid gap-6 md:gap-7 md:grid-cols-2">
+                {vehicles.map((v) => (
+                  <VehicleCard key={v.id} vehicle={v} onReserve={handleReserve} />
+                ))}
+              </div>
+            )}
+          </section>
+        </main>
+      )}
+    </div>
   );
 }
